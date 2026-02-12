@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { adminApi } from '../../api/blogApi';
 import { Card, Badge, Spinner, Button, TextArea, Input, Pagination } from '../../components/ui';
-import { CheckCircle, XCircle, Edit3, Eye, X } from 'lucide-react';
+import { ContentEditor } from '../../components/editor/ContentEditor';
+import { CheckCircle, XCircle, Edit3, Eye, X, ArrowLeft, Save, AlertTriangle } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 
@@ -12,10 +13,10 @@ export const BlogModerationPage = () => {
     const [pagination, setPagination] = useState({ page: 0, totalPages: 0, totalElements: 0 });
     const [pageSize, setPageSize] = useState(10);
     const [viewBlog, setViewBlog] = useState(null);
-    const [rejectModal, setRejectModal] = useState(null);
-    const [editModal, setEditModal] = useState(null);
-    const [rejectReason, setRejectReason] = useState('');
+    const [isEditing, setIsEditing] = useState(false);
     const [editForm, setEditForm] = useState({});
+    const [rejectModal, setRejectModal] = useState(null);
+    const [rejectReason, setRejectReason] = useState('');
     const [actionLoading, setActionLoading] = useState(false);
 
     const fetchBlogs = async (params = {}) => {
@@ -35,7 +36,7 @@ export const BlogModerationPage = () => {
 
     const handleApprove = async (id) => {
         setActionLoading(true);
-        try { await adminApi.approveBlog(id, { adminId: 'admin' }); toast.success('Approved!'); fetchBlogs(); setViewBlog(null); }
+        try { await adminApi.approveBlog(id, { adminId: 'admin' }); toast.success('Blog approved successfully!'); fetchBlogs(); setViewBlog(null); setIsEditing(false); }
         catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
         finally { setActionLoading(false); }
     };
@@ -43,27 +44,49 @@ export const BlogModerationPage = () => {
     const handleReject = async () => {
         if (!rejectReason.trim()) { toast.error('Reason required'); return; }
         setActionLoading(true);
-        try { await adminApi.rejectBlog(rejectModal.id, { reason: rejectReason }); toast.success('Rejected'); setRejectModal(null); setRejectReason(''); fetchBlogs(); }
+        try { await adminApi.rejectBlog(rejectModal.id, { reason: rejectReason }); toast.success('Blog rejected'); setRejectModal(null); setRejectReason(''); fetchBlogs(); setViewBlog(null); setIsEditing(false); }
         catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
         finally { setActionLoading(false); }
     };
 
-    const handleEdit = async () => {
+    const handleSaveEdit = async () => {
         setActionLoading(true);
         try {
-            await adminApi.editBlog(editModal.id, {
+            await adminApi.editBlog(viewBlog.id, {
                 title: editForm.title, excerpt: editForm.excerpt, contentHtml: editForm.contentHtml,
                 tags: typeof editForm.tags === 'string' ? editForm.tags.split(',').map(t => t.trim()) : editForm.tags,
                 featuredImageUrl: editForm.featuredImageUrl,
             });
-            toast.success('Updated!'); setEditModal(null); fetchBlogs();
-        } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
+            toast.success('Changes saved!');
+            // Update the viewBlog with new data
+            setViewBlog(prev => ({ ...prev, ...editForm, tags: typeof editForm.tags === 'string' ? editForm.tags.split(',').map(t => t.trim()) : editForm.tags }));
+            setIsEditing(false);
+            fetchBlogs();
+        } catch (err) { toast.error(err.response?.data?.message || 'Failed to save'); }
         finally { setActionLoading(false); }
     };
 
-    const openEdit = (blog) => {
-        setEditForm({ title: blog.title, excerpt: blog.excerpt, contentHtml: blog.contentHtml || blog.content || '', tags: blog.tags?.join(', ') || '', featuredImageUrl: blog.featuredImageUrl || '' });
-        setEditModal(blog);
+    const openView = (blog) => {
+        setViewBlog(blog);
+        setIsEditing(false);
+        setEditForm({
+            title: blog.title, excerpt: blog.excerpt,
+            contentHtml: blog.contentHtml || blog.content || '',
+            tags: blog.tags?.join(', ') || '',
+            featuredImageUrl: blog.featuredImageUrl || ''
+        });
+    };
+
+    const toggleEdit = () => {
+        if (!isEditing) {
+            setEditForm({
+                title: viewBlog.title, excerpt: viewBlog.excerpt,
+                contentHtml: viewBlog.contentHtml || viewBlog.content || '',
+                tags: viewBlog.tags?.join(', ') || '',
+                featuredImageUrl: viewBlog.featuredImageUrl || ''
+            });
+        }
+        setIsEditing(!isEditing);
     };
 
     const statusBadge = (status) => {
@@ -71,6 +94,202 @@ export const BlogModerationPage = () => {
         return <Badge variant={map[status] || 'info'}>{status}</Badge>;
     };
 
+    // Full-page blog view/edit
+    if (viewBlog) {
+        return (
+            <div className="min-h-screen bg-bg-primary">
+                {/* Sticky top bar */}
+                <div className="sticky top-0 z-20 bg-bg-card/90 backdrop-blur-lg border-b border-border-primary shadow-sm">
+                    <div className="max-w-5xl mx-auto px-6 py-3 flex items-center justify-between">
+                        <button onClick={() => { setViewBlog(null); setIsEditing(false); }}
+                            className="flex items-center gap-1.5 text-sm text-text-secondary hover:text-text-primary transition-colors">
+                            <ArrowLeft className="w-4 h-4" /> Back to list
+                        </button>
+                        <div className="flex items-center gap-2">
+                            {statusBadge(viewBlog.status)}
+
+                            {/* Edit / View toggle */}
+                            <div className="flex items-center bg-bg-tertiary rounded-lg p-0.5 ml-2">
+                                <button onClick={() => setIsEditing(false)}
+                                    className={`flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-md transition-all ${!isEditing ? 'bg-bg-card text-text-primary shadow-sm' : 'text-text-tertiary hover:text-text-secondary'}`}>
+                                    <Eye className="w-3.5 h-3.5" /> View
+                                </button>
+                                <button onClick={toggleEdit}
+                                    className={`flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-md transition-all ${isEditing ? 'bg-bg-card text-text-primary shadow-sm' : 'text-text-tertiary hover:text-text-secondary'}`}>
+                                    <Edit3 className="w-3.5 h-3.5" /> Edit
+                                </button>
+                            </div>
+
+                            {isEditing && (
+                                <button onClick={handleSaveEdit} disabled={actionLoading}
+                                    className="flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold rounded-lg bg-text-primary text-bg-primary hover:opacity-90 transition-all disabled:opacity-50">
+                                    <Save className="w-3.5 h-3.5" /> {actionLoading ? 'Saving...' : 'Save Changes'}
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                </div>
+
+                {/* Content area */}
+                <div className="max-w-3xl mx-auto px-6 py-10">
+                    {isEditing ? (
+                        /* ── Edit Mode ── */
+                        <div className="space-y-6">
+                            {/* Featured Image */}
+                            <div>
+                                <label className="block text-sm font-medium text-text-secondary mb-1.5">Featured Image URL</label>
+                                <Input value={editForm.featuredImageUrl} onChange={(e) => setEditForm({ ...editForm, featuredImageUrl: e.target.value })} placeholder="https://images.unsplash.com/..." />
+                                {editForm.featuredImageUrl && (
+                                    <img src={editForm.featuredImageUrl} alt="Preview" className="w-full h-48 object-cover rounded-xl mt-3 border border-border-secondary" />
+                                )}
+                            </div>
+
+                            {/* Title */}
+                            <div>
+                                <label className="block text-sm font-medium text-text-secondary mb-1.5">Title</label>
+                                <input type="text" value={editForm.title}
+                                    onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
+                                    className="w-full text-3xl font-bold text-text-primary bg-transparent border-b-2 border-border-primary focus:border-text-primary outline-none pb-2 transition-colors"
+                                    placeholder="Blog title..." />
+                            </div>
+
+                            {/* Excerpt */}
+                            <div>
+                                <label className="block text-sm font-medium text-text-secondary mb-1.5">Excerpt</label>
+                                <textarea value={editForm.excerpt}
+                                    onChange={(e) => setEditForm({ ...editForm, excerpt: e.target.value })}
+                                    className="w-full text-lg text-text-secondary bg-transparent border border-border-primary rounded-lg p-3 outline-none focus:border-text-tertiary transition-colors resize-none"
+                                    rows={2} placeholder="Brief summary..." />
+                            </div>
+
+                            {/* Tags */}
+                            <div>
+                                <label className="block text-sm font-medium text-text-secondary mb-1.5">Tags (comma separated)</label>
+                                <Input value={editForm.tags} onChange={(e) => setEditForm({ ...editForm, tags: e.target.value })} placeholder="react, tutorial, web-dev" />
+                            </div>
+
+                            {/* Content Editor */}
+                            <div>
+                                <label className="block text-sm font-medium text-text-secondary mb-1.5">Content</label>
+                                <ContentEditor
+                                    initialContent={editForm.contentHtml}
+                                    onChange={(html) => setEditForm(prev => ({ ...prev, contentHtml: html }))}
+                                />
+                            </div>
+                        </div>
+                    ) : (
+                        /* ── View Mode ── */
+                        <>
+                            {/* Featured Image */}
+                            {viewBlog.featuredImageUrl && (
+                                <img src={viewBlog.featuredImageUrl} alt={viewBlog.title}
+                                    className="w-full h-64 md:h-80 object-cover rounded-xl mb-8 border border-border-secondary" />
+                            )}
+
+                            {/* Title */}
+                            <h1 className="text-3xl md:text-4xl font-bold text-text-primary mb-4 leading-tight">{viewBlog.title}</h1>
+
+                            {/* Excerpt */}
+                            <p className="text-text-secondary text-lg mb-6 leading-relaxed italic">{viewBlog.excerpt}</p>
+
+                            {/* Meta bar */}
+                            <div className="flex flex-wrap items-center gap-4 text-text-tertiary text-sm mb-6 pb-6 border-b border-border-secondary">
+                                <span className="flex items-center gap-1.5">
+                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
+                                    <strong className="text-text-secondary">{viewBlog.authorName}</strong>
+                                </span>
+                                <span>{viewBlog.authorEmail}</span>
+                                {viewBlog.createdAt && (
+                                    <span className="flex items-center gap-1.5">
+                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>
+                                        {format(new Date(viewBlog.createdAt), 'MMMM dd, yyyy')}
+                                    </span>
+                                )}
+                            </div>
+
+                            {/* Tags */}
+                            {viewBlog.tags?.length > 0 && (
+                                <div className="flex flex-wrap gap-1.5 mb-8">
+                                    {viewBlog.tags.map(tag => <Badge key={tag}>{tag}</Badge>)}
+                                </div>
+                            )}
+
+                            {/* Blog Content */}
+                            <div className="blog-content mb-10"
+                                ref={(el) => {
+                                    if (!el) return;
+                                    el.querySelectorAll('img').forEach(img => {
+                                        img.onerror = function () {
+                                            const fb = document.createElement('div');
+                                            fb.className = 'blog-img-fallback';
+                                            fb.innerHTML = '<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline><line x1="2" y1="2" x2="22" y2="22"></line></svg><span>Image not available</span>';
+                                            this.replaceWith(fb);
+                                        };
+                                    });
+                                }}
+                                dangerouslySetInnerHTML={{ __html: viewBlog.contentHtml || viewBlog.content || '' }} />
+                        </>
+                    )}
+
+                    {/* ── Action Buttons (always visible at bottom) ── */}
+                    {viewBlog.status === 'PENDING' && (
+                        <div className="mt-10 pt-8 border-t border-border-secondary">
+                            <h3 className="text-sm font-semibold text-text-tertiary uppercase tracking-wider mb-4">Moderation Actions</h3>
+                            <div className="flex flex-col sm:flex-row gap-3">
+                                {/* Approve Button */}
+                                <button onClick={() => handleApprove(viewBlog.id)} disabled={actionLoading}
+                                    className="group flex-1 flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl font-semibold text-sm transition-all duration-200 disabled:opacity-50
+                                        bg-gradient-to-r from-emerald-500 to-emerald-600 text-white shadow-lg shadow-emerald-500/25
+                                        hover:from-emerald-600 hover:to-emerald-700 hover:shadow-emerald-500/40 hover:scale-[1.02] active:scale-[0.98]">
+                                    <CheckCircle className="w-5 h-5 transition-transform group-hover:scale-110" />
+                                    {actionLoading ? 'Approving...' : 'Approve & Publish'}
+                                </button>
+
+                                {/* Reject Button */}
+                                <button onClick={() => { setRejectModal(viewBlog); setRejectReason(''); }} disabled={actionLoading}
+                                    className="group flex-1 flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl font-semibold text-sm transition-all duration-200 disabled:opacity-50
+                                        bg-gradient-to-r from-red-500 to-red-600 text-white shadow-lg shadow-red-500/25
+                                        hover:from-red-600 hover:to-red-700 hover:shadow-red-500/40 hover:scale-[1.02] active:scale-[0.98]">
+                                    <XCircle className="w-5 h-5 transition-transform group-hover:scale-110" />
+                                    Reject Blog
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                {/* Reject Reason Dialog */}
+                {rejectModal && (
+                    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={() => setRejectModal(null)}>
+                        <div className="bg-bg-card rounded-2xl border border-border-primary shadow-2xl p-6 max-w-md w-full animate-scale-in" onClick={e => e.stopPropagation()}>
+                            <div className="flex items-center gap-3 mb-5">
+                                <div className="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center">
+                                    <AlertTriangle className="w-5 h-5 text-red-500" />
+                                </div>
+                                <div>
+                                    <h2 className="text-lg font-bold text-text-primary">Reject Blog</h2>
+                                    <p className="text-xs text-text-tertiary">{rejectModal.title}</p>
+                                </div>
+                            </div>
+                            <TextArea label="Reason for rejection *" placeholder="Explain why this blog is being rejected..." value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} rows={4} />
+                            <div className="flex gap-2 mt-5">
+                                <button onClick={() => setRejectModal(null)}
+                                    className="flex-1 px-4 py-2.5 rounded-xl text-sm font-medium border border-border-primary text-text-secondary hover:bg-bg-hover transition-colors">
+                                    Cancel
+                                </button>
+                                <button onClick={handleReject} disabled={actionLoading}
+                                    className="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-red-500 to-red-600 text-white hover:from-red-600 hover:to-red-700 transition-all disabled:opacity-50">
+                                    {actionLoading ? 'Rejecting...' : 'Confirm Rejection'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </div>
+        );
+    }
+
+    // Blog list view
     return (
         <div className="max-w-6xl mx-auto px-6 py-10">
             <h1 className="text-3xl font-bold text-text-primary mb-8">Blog Moderation</h1>
@@ -89,7 +308,7 @@ export const BlogModerationPage = () => {
             ) : (
                 <div className="space-y-4">
                     {blogs.map((blog) => (
-                        <Card key={blog.id}>
+                        <Card key={blog.id} className="cursor-pointer hover:border-text-tertiary transition-colors" onClick={() => openView(blog)}>
                             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-2 mb-1">
@@ -102,20 +321,24 @@ export const BlogModerationPage = () => {
                                         {blog.createdAt && <span>{format(new Date(blog.createdAt), 'MMM dd, yyyy')}</span>}
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                    <button onClick={() => setViewBlog(blog)} className="p-2 rounded-lg border border-border-primary hover:bg-bg-hover transition-all" title="View">
-                                        <Eye className="w-4 h-4 text-text-secondary" />
+                                <div className="flex items-center gap-1.5 shrink-0" onClick={e => e.stopPropagation()}>
+                                    <button onClick={() => openView(blog)}
+                                        className="p-2 rounded-lg border border-border-primary text-text-secondary hover:bg-bg-hover hover:text-text-primary transition-all" title="View">
+                                        <Eye className="w-4 h-4" />
                                     </button>
-                                    <button onClick={() => openEdit(blog)} className="p-2 rounded-lg border border-border-primary hover:bg-bg-hover transition-all" title="Edit">
-                                        <Edit3 className="w-4 h-4 text-text-secondary" />
+                                    <button onClick={() => { openView(blog); setIsEditing(true); }}
+                                        className="p-2 rounded-lg border border-border-primary text-text-secondary hover:bg-bg-hover hover:text-text-primary transition-all" title="Edit">
+                                        <Edit3 className="w-4 h-4" />
                                     </button>
                                     {blog.status === 'PENDING' && (
                                         <>
-                                            <button onClick={() => handleApprove(blog.id)} className="p-2 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 transition-all" title="Approve">
-                                                <CheckCircle className="w-4 h-4 text-emerald-600" />
+                                            <button onClick={() => handleApprove(blog.id)}
+                                                className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 transition-all" title="Approve">
+                                                <CheckCircle className="w-3.5 h-3.5" /> Approve
                                             </button>
-                                            <button onClick={() => { setRejectModal(blog); setRejectReason(''); }} className="p-2 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 transition-all" title="Reject">
-                                                <XCircle className="w-4 h-4 text-red-600" />
+                                            <button onClick={() => { setRejectModal(blog); setRejectReason(''); }}
+                                                className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-all" title="Reject">
+                                                <XCircle className="w-3.5 h-3.5" /> Reject
                                             </button>
                                         </>
                                     )}
@@ -134,60 +357,29 @@ export const BlogModerationPage = () => {
                 </div>
             )}
 
-            {/* View Modal */}
-            {viewBlog && (
-                <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={() => setViewBlog(null)}>
-                    <div className="bg-bg-card rounded-xl border border-border-primary shadow-xl p-6 max-w-2xl w-full max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-                        <div className="flex justify-between items-start mb-4">
-                            <h2 className="text-xl font-bold text-text-primary">{viewBlog.title}</h2>
-                            <button onClick={() => setViewBlog(null)}><X className="w-5 h-5 text-text-tertiary hover:text-text-primary" /></button>
-                        </div>
-                        <div className="space-y-2 text-sm text-text-secondary">
-                            <p><strong>Status:</strong> {viewBlog.status}</p>
-                            <p><strong>Author:</strong> {viewBlog.authorName} ({viewBlog.authorEmail})</p>
-                            <p><strong>Excerpt:</strong> {viewBlog.excerpt}</p>
-                            <p><strong>Tags:</strong> {viewBlog.tags?.join(', ')}</p>
-                            <div><strong>Content:</strong><div className="mt-2 blog-content border-t border-border-secondary pt-2" dangerouslySetInnerHTML={{ __html: viewBlog.contentHtml || viewBlog.content || '' }} /></div>
-                        </div>
-                        {viewBlog.status === 'PENDING' && (
-                            <div className="flex gap-2 mt-6">
-                                <Button variant="success" onClick={() => handleApprove(viewBlog.id)} disabled={actionLoading}>Approve</Button>
-                                <Button variant="danger" onClick={() => { setRejectModal(viewBlog); setViewBlog(null); }}>Reject</Button>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            )}
-
-            {/* Reject Modal */}
+            {/* Reject modal for list view */}
             {rejectModal && (
                 <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={() => setRejectModal(null)}>
-                    <div className="bg-bg-card rounded-xl border border-border-primary shadow-xl p-6 max-w-md w-full" onClick={e => e.stopPropagation()}>
-                        <h2 className="text-lg font-bold text-red-600 mb-4">Reject: {rejectModal.title}</h2>
-                        <TextArea label="Reason *" placeholder="Explain why..." value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} rows={3} />
-                        <div className="flex gap-2 mt-4">
-                            <Button variant="danger" onClick={handleReject} disabled={actionLoading}>{actionLoading ? 'Rejecting...' : 'Reject'}</Button>
-                            <Button variant="secondary" onClick={() => setRejectModal(null)}>Cancel</Button>
+                    <div className="bg-bg-card rounded-2xl border border-border-primary shadow-2xl p-6 max-w-md w-full animate-scale-in" onClick={e => e.stopPropagation()}>
+                        <div className="flex items-center gap-3 mb-5">
+                            <div className="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center">
+                                <AlertTriangle className="w-5 h-5 text-red-500" />
+                            </div>
+                            <div>
+                                <h2 className="text-lg font-bold text-text-primary">Reject Blog</h2>
+                                <p className="text-xs text-text-tertiary">{rejectModal.title}</p>
+                            </div>
                         </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Edit Modal */}
-            {editModal && (
-                <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={() => setEditModal(null)}>
-                    <div className="bg-bg-card rounded-xl border border-border-primary shadow-xl p-6 max-w-2xl w-full max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-                        <h2 className="text-lg font-bold text-text-primary mb-4">Edit Blog</h2>
-                        <div className="space-y-3">
-                            <Input label="Title" value={editForm.title} onChange={(e) => setEditForm({ ...editForm, title: e.target.value })} />
-                            <TextArea label="Excerpt" value={editForm.excerpt} onChange={(e) => setEditForm({ ...editForm, excerpt: e.target.value })} rows={2} />
-                            <TextArea label="Content HTML" value={editForm.contentHtml} onChange={(e) => setEditForm({ ...editForm, contentHtml: e.target.value })} rows={8} />
-                            <Input label="Tags (comma separated)" value={editForm.tags} onChange={(e) => setEditForm({ ...editForm, tags: e.target.value })} />
-                            <Input label="Featured Image URL" value={editForm.featuredImageUrl} onChange={(e) => setEditForm({ ...editForm, featuredImageUrl: e.target.value })} />
-                        </div>
+                        <TextArea label="Reason for rejection *" placeholder="Explain why this blog is being rejected..." value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} rows={4} />
                         <div className="flex gap-2 mt-5">
-                            <Button onClick={handleEdit} disabled={actionLoading}>{actionLoading ? 'Saving...' : 'Save Changes'}</Button>
-                            <Button variant="secondary" onClick={() => setEditModal(null)}>Cancel</Button>
+                            <button onClick={() => setRejectModal(null)}
+                                className="flex-1 px-4 py-2.5 rounded-xl text-sm font-medium border border-border-primary text-text-secondary hover:bg-bg-hover transition-colors">
+                                Cancel
+                            </button>
+                            <button onClick={handleReject} disabled={actionLoading}
+                                className="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-red-500 to-red-600 text-white hover:from-red-600 hover:to-red-700 transition-all disabled:opacity-50">
+                                {actionLoading ? 'Rejecting...' : 'Confirm Rejection'}
+                            </button>
                         </div>
                     </div>
                 </div>

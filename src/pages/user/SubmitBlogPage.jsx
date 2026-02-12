@@ -1,18 +1,87 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { blogApi } from '../../api/blogApi';
 import { Card, Input, TextArea, Button } from '../../components/ui';
 import { ContentEditor } from '../../components/editor/ContentEditor';
-import { PenTool, Mail, CheckCircle, ArrowRight } from 'lucide-react';
+import { PenTool, Mail, CheckCircle, ArrowRight, Save, Trash2, RotateCcw } from 'lucide-react';
 import toast from 'react-hot-toast';
+
+const DRAFT_KEY = 'bloghub_draft';
+
+const emptyForm = {
+    authorName: '', authorEmail: '', authorMobile: '',
+    title: '', excerpt: '', content: '', tags: '', featuredImageUrl: '',
+};
 
 export const SubmitBlogPage = () => {
     const [step, setStep] = useState(1);
     const [loading, setLoading] = useState(false);
-    const [formData, setFormData] = useState({
-        authorName: '', authorEmail: '', authorMobile: '',
-        title: '', excerpt: '', content: '', tags: '', featuredImageUrl: '',
-    });
+    const [formData, setFormData] = useState(emptyForm);
     const [otp, setOtp] = useState('');
+    const [hasDraft, setHasDraft] = useState(false);
+    const [draftSavedAt, setDraftSavedAt] = useState(null);
+    const autoSaveTimer = useRef(null);
+
+    // Check for saved draft on mount
+    useEffect(() => {
+        try {
+            const saved = localStorage.getItem(DRAFT_KEY);
+            if (saved) {
+                const draft = JSON.parse(saved);
+                if (draft.formData && (draft.formData.title || draft.formData.content || draft.formData.excerpt)) {
+                    setHasDraft(true);
+                    setDraftSavedAt(draft.savedAt ? new Date(draft.savedAt) : null);
+                }
+            }
+        } catch { /* ignore corrupt data */ }
+    }, []);
+
+    // Auto-save every 30 seconds when on step 1
+    useEffect(() => {
+        if (step !== 1) return;
+        autoSaveTimer.current = setInterval(() => {
+            const hasContent = formData.title || formData.content || formData.excerpt;
+            if (hasContent) {
+                saveDraft(true);
+            }
+        }, 30000);
+        return () => clearInterval(autoSaveTimer.current);
+    }, [step, formData]);
+
+    const saveDraft = useCallback((silent = false) => {
+        try {
+            const draft = { formData, savedAt: new Date().toISOString() };
+            localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+            setDraftSavedAt(new Date());
+            setHasDraft(true);
+            if (!silent) toast.success('Draft saved!');
+        } catch {
+            if (!silent) toast.error('Could not save draft');
+        }
+    }, [formData]);
+
+    const restoreDraft = () => {
+        try {
+            const saved = localStorage.getItem(DRAFT_KEY);
+            if (saved) {
+                const draft = JSON.parse(saved);
+                setFormData(draft.formData);
+                setHasDraft(false);
+                toast.success('Draft restored!');
+            }
+        } catch { toast.error('Could not restore draft'); }
+    };
+
+    const discardDraft = () => {
+        localStorage.removeItem(DRAFT_KEY);
+        setHasDraft(false);
+        setDraftSavedAt(null);
+        toast.success('Draft discarded');
+    };
+
+    const clearDraft = () => {
+        localStorage.removeItem(DRAFT_KEY);
+        setDraftSavedAt(null);
+    };
 
     const handleStep1 = async (e) => {
         e.preventDefault(); setLoading(true);
@@ -42,6 +111,7 @@ export const SubmitBlogPage = () => {
         setLoading(true);
         try {
             await blogApi.finishSubmission({ email: formData.authorEmail });
+            clearDraft(); // Clear draft on successful submission
             toast.success('Blog submitted!'); setStep(4);
         }
         catch (err) { toast.error(err.response?.data?.message || 'Failed to finalize'); }
@@ -50,10 +120,32 @@ export const SubmitBlogPage = () => {
 
     const update = (f) => (e) => setFormData({ ...formData, [f]: e.target.value });
 
+    const formatTime = (date) => {
+        if (!date) return '';
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    };
+
     return (
         <div className="max-w-4xl mx-auto px-6 py-10">
             <h1 className="text-3xl font-bold text-text-primary mb-2">Submit Your Blog</h1>
             <p className="text-text-secondary mb-8">Share your knowledge. 3 simple steps.</p>
+
+            {/* Draft restore banner */}
+            {hasDraft && step === 1 && (
+                <div className="mb-6 p-4 bg-bg-secondary border border-border-primary rounded-xl flex flex-wrap items-center justify-between gap-3 animate-fade-in">
+                    <div className="flex items-center gap-2">
+                        <RotateCcw className="w-5 h-5 text-text-secondary" />
+                        <div>
+                            <p className="text-sm font-medium text-text-primary">You have a saved draft</p>
+                            {draftSavedAt && <p className="text-xs text-text-tertiary">Last saved at {formatTime(draftSavedAt)}</p>}
+                        </div>
+                    </div>
+                    <div className="flex gap-2">
+                        <button onClick={restoreDraft} className="btn-primary text-xs py-1.5 px-4">Restore Draft</button>
+                        <button onClick={discardDraft} className="btn-secondary text-xs py-1.5 px-4">Discard</button>
+                    </div>
+                </div>
+            )}
 
             {/* Steps */}
             <div className="flex items-center justify-center gap-3 mb-10">
@@ -68,9 +160,23 @@ export const SubmitBlogPage = () => {
 
             {step === 1 && (
                 <Card>
-                    <div className="flex items-center gap-2 mb-5">
-                        <PenTool className="w-5 h-5 text-text-secondary" />
-                        <h2 className="text-xl font-bold text-text-primary">Write Your Blog</h2>
+                    <div className="flex items-center justify-between mb-5">
+                        <div className="flex items-center gap-2">
+                            <PenTool className="w-5 h-5 text-text-secondary" />
+                            <h2 className="text-xl font-bold text-text-primary">Write Your Blog</h2>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            {draftSavedAt && (
+                                <span className="text-xs text-text-tertiary hidden sm:inline">
+                                    Saved {formatTime(draftSavedAt)}
+                                </span>
+                            )}
+                            <button type="button" onClick={() => saveDraft(false)}
+                                className="flex items-center gap-1.5 text-xs font-medium text-text-secondary hover:text-text-primary bg-bg-tertiary hover:bg-bg-hover px-3 py-1.5 rounded-lg transition-colors"
+                                title="Save as draft (auto-saves every 30s)">
+                                <Save size={14} /> Save Draft
+                            </button>
+                        </div>
                     </div>
                     <form onSubmit={handleStep1} className="space-y-4">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -125,7 +231,7 @@ export const SubmitBlogPage = () => {
                     <div className="text-5xl mb-3">🎉</div>
                     <h2 className="text-2xl font-bold text-text-primary mb-1">Blog Submitted!</h2>
                     <p className="text-text-secondary text-sm mb-6">Pending admin review. You'll get an email once approved.</p>
-                    <Button variant="secondary" onClick={() => { setStep(1); setFormData({ authorName: '', authorEmail: '', authorMobile: '', title: '', excerpt: '', content: '', tags: '', featuredImageUrl: '' }); }}>
+                    <Button variant="secondary" onClick={() => { setStep(1); setFormData(emptyForm); }}>
                         Submit Another
                     </Button>
                 </Card>

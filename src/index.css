@@ -522,6 +522,20 @@
   text-align: center;
 }
 
+/* ── ContentEditable Placeholder ── */
+[contenteditable][data-placeholder]:empty::before {
+  content: attr(data-placeholder);
+  color: var(--text-tertiary);
+  opacity: 0.5;
+  pointer-events: none;
+  white-space: pre-line;
+  display: block;
+}
+
+[contenteditable]:focus {
+  outline: none;
+}
+
 /* ── Prose overrides (for backward compatibility) ── */
 .prose {
   color: var(--text-secondary);
