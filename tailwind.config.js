@@ -5,6 +5,23 @@ export default {
         "./src/**/*.{js,ts,jsx,tsx}",
     ],
     theme: {
+        container: {
+            center: true,
+            screens: {
+                sm: '640px',
+                md: '768px',
+                lg: '1024px',
+                xl: '1280px',
+                '2xl': '1280px',
+            },
+            padding: {
+                DEFAULT: '1.5rem',
+                sm: '2rem',
+                lg: '3rem',
+                xl: '4rem',
+                '2xl': '4rem',
+            },
+        },
         extend: {
             fontFamily: {
                 sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],

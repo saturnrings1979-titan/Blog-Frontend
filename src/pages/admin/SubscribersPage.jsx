@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { adminApi } from '../../api/blogApi';
-import { Card, Badge, Spinner } from '../../components/ui';
+import { Card, Badge, Spinner, Pagination } from '../../components/ui';
 import { Users, Clock } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
@@ -10,11 +10,13 @@ export const SubscribersPage = () => {
     const [loading, setLoading] = useState(true);
     const [statusFilter, setStatusFilter] = useState('');
     const [pagination, setPagination] = useState({ page: 0, totalPages: 0, totalElements: 0 });
+    const [pageSize, setPageSize] = useState(20);
 
     const fetchSubscribers = async (params = {}) => {
         setLoading(true);
         try {
-            const r = await adminApi.getSubscribers({ status: params.status !== undefined ? params.status : statusFilter, page: params.page || 0, size: 20 });
+            const currentSize = params.size !== undefined ? params.size : pageSize;
+            const r = await adminApi.getSubscribers({ status: params.status !== undefined ? params.status : statusFilter, page: params.page || 0, size: currentSize });
             setSubscribers(r.data.content);
             setPagination({ page: r.data.page, totalPages: r.data.totalPages, totalElements: r.data.totalElements });
         } catch (err) { toast.error('Failed to load subscribers'); }
@@ -24,7 +26,7 @@ export const SubscribersPage = () => {
     useEffect(() => { fetchSubscribers(); }, []);
 
     return (
-        <div className="container mx-auto px-4 py-10">
+        <div className="max-w-6xl mx-auto px-6 py-10">
             <div className="flex items-center justify-between mb-8">
                 <div className="flex items-center gap-2">
                     <Users className="w-6 h-6 text-text-secondary" />
@@ -52,7 +54,7 @@ export const SubscribersPage = () => {
                         <div className="col-span-4">Date</div>
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="space-y-3">
                         {subscribers.map((sub) => (
                             <Card key={sub.id}>
                                 <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
@@ -74,14 +76,13 @@ export const SubscribersPage = () => {
                         ))}
                     </div>
 
-                    {pagination.totalPages > 1 && (
-                        <div className="flex justify-center mt-6 gap-1.5">
-                            {Array.from({ length: pagination.totalPages }, (_, i) => (
-                                <button key={i} onClick={() => fetchSubscribers({ page: i })}
-                                    className={`w-9 h-9 rounded-lg text-sm ${i === pagination.page ? 'bg-text-primary text-bg-primary' : 'border border-border-primary hover:bg-bg-hover text-text-primary'}`}>{i + 1}</button>
-                            ))}
-                        </div>
-                    )}
+                    <Pagination
+                        page={pagination.page}
+                        totalPages={pagination.totalPages}
+                        onPageChange={(p) => fetchSubscribers({ page: p })}
+                        pageSize={pageSize}
+                        onPageSizeChange={(newSize) => { setPageSize(newSize); fetchSubscribers({ page: 0, size: newSize }); }}
+                    />
                 </>
             )}
         </div>

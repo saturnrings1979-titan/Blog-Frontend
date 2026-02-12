@@ -63,3 +63,82 @@ export const Spinner = ({ size = 'md' }) => {
         </div>
     );
 };
+
+export const Pagination = ({ page, totalPages, onPageChange, pageSize, onPageSizeChange, pageSizeOptions = [5, 10, 20, 50] }) => {
+    if (totalPages < 1 && page === 0) return null;
+
+    return (
+        <div className="flex flex-col sm:flex-row justify-between items-center mt-8 gap-4 px-1">
+            {/* Rows per page selector */}
+            {onPageSizeChange && (
+                <div className="flex items-center gap-2 text-sm text-text-secondary">
+                    <span>Rows per page:</span>
+                    <select
+                        value={pageSize}
+                        onChange={(e) => {
+                            onPageSizeChange(Number(e.target.value));
+                            onPageChange(0);
+                        }}
+                        className="bg-bg-card border border-border-primary rounded-lg px-2 py-1.5 text-text-primary focus:outline-none focus:ring-2 focus:ring-text-primary transition-all cursor-pointer"
+                    >
+                        {pageSizeOptions.map(size => (
+                            <option key={size} value={size}>{size}</option>
+                        ))}
+                    </select>
+                </div>
+            )}
+
+            {/* Page navigation */}
+            <div className="flex items-center gap-2">
+                <button
+                    onClick={() => onPageChange(page - 1)}
+                    disabled={page === 0}
+                    className="px-3 py-2 rounded-lg border border-border-primary text-sm font-medium text-text-primary hover:bg-bg-hover disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                >
+                    Prev
+                </button>
+
+                {/* Page numbers — show smart ellipsis for many pages */}
+                <div className="hidden sm:flex gap-1.5">
+                    {(() => {
+                        const pages = [];
+                        for (let i = 0; i < totalPages; i++) {
+                            if (totalPages <= 7 || i === 0 || i === totalPages - 1 || (i >= page - 1 && i <= page + 1)) {
+                                pages.push(
+                                    <button
+                                        key={i}
+                                        onClick={() => onPageChange(i)}
+                                        className={`w-9 h-9 rounded-lg text-sm font-medium transition-all ${i === page
+                                                ? 'bg-text-primary text-bg-primary shadow-sm'
+                                                : 'border border-border-primary text-text-secondary hover:bg-bg-hover hover:text-text-primary'
+                                            }`}
+                                    >
+                                        {i + 1}
+                                    </button>
+                                );
+                            } else if (pages.length > 0 && pages[pages.length - 1]?.key !== 'ellipsis-' + (i < page ? 'start' : 'end')) {
+                                pages.push(
+                                    <span key={'ellipsis-' + (i < page ? 'start' : 'end')} className="flex items-center justify-center w-9 h-9 text-text-tertiary">…</span>
+                                );
+                            }
+                        }
+                        return pages;
+                    })()}
+                </div>
+
+                {/* Mobile: simple text */}
+                <span className="sm:hidden text-sm text-text-secondary font-medium px-2">
+                    Page {page + 1} of {totalPages || 1}
+                </span>
+
+                <button
+                    onClick={() => onPageChange(page + 1)}
+                    disabled={page >= totalPages - 1}
+                    className="px-3 py-2 rounded-lg border border-border-primary text-sm font-medium text-text-primary hover:bg-bg-hover disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                >
+                    Next
+                </button>
+            </div>
+        </div>
+    );
+};

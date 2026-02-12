@@ -26,7 +26,7 @@ export const Header = () => {
 
     return (
         <header className="glass border-b border-border-primary sticky top-0 z-50 transition-colors duration-200">
-            <div className="container mx-auto px-4 py-3 flex items-center justify-between">
+            <div className="max-w-6xl mx-auto px-6 py-3 flex items-center justify-between">
                 <Link to="/" className="flex items-center space-x-2.5">
                     <div className="w-8 h-8 rounded-lg bg-text-primary flex items-center justify-center">
                         <BookOpen className="w-4.5 h-4.5 text-bg-primary" />
@@ -80,7 +80,7 @@ export const Header = () => {
 export const Footer = () => {
     return (
         <footer className="border-t border-border-primary mt-16 transition-colors duration-200">
-            <div className="container mx-auto px-4 py-6">
+            <div className="max-w-6xl mx-auto px-6 py-6">
                 <div className="text-center text-text-tertiary">
                     <p className="text-sm">© 2026 BlogHub. Built with Spring Boot & React.</p>
                 </div>

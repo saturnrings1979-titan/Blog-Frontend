@@ -74,7 +74,7 @@ export const BlogDetailPage = () => {
     if (!blog) return <div className="text-center py-20 text-text-tertiary text-lg">Blog not found</div>;
 
     return (
-        <div className="container mx-auto px-4 py-10 max-w-3xl">
+        <div className="max-w-3xl mx-auto px-6 py-10">
             <Link to="/blogs" className="inline-flex items-center text-text-tertiary hover:text-text-primary mb-6 transition-colors text-sm">
                 <ArrowLeft className="w-4 h-4 mr-1.5" /> Back to Blogs
             </Link>
@@ -95,10 +95,19 @@ export const BlogDetailPage = () => {
                     {blog.tags?.map((tag) => <Badge key={tag}>{tag}</Badge>)}
                 </div>
 
-                {/* Content */}
-                <div className="prose max-w-none mb-10 text-text-secondary leading-relaxed whitespace-pre-wrap border-t border-border-secondary pt-8">
-                    {blog.content}
-                </div>
+                <div className="blog-content mb-10 border-t border-border-secondary pt-8"
+                    ref={(el) => {
+                        if (!el) return;
+                        el.querySelectorAll('img').forEach(img => {
+                            img.onerror = function () {
+                                const fallback = document.createElement('div');
+                                fallback.className = 'blog-img-fallback';
+                                fallback.innerHTML = `<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline><line x1="2" y1="2" x2="22" y2="22"></line></svg><span>Image not available</span>`;
+                                this.replaceWith(fallback);
+                            };
+                        });
+                    }}
+                    dangerouslySetInnerHTML={{ __html: blog.contentHtml || '' }} />
 
                 {/* Reactions */}
                 <div className="flex items-center gap-3 mb-10 pb-8 border-b border-border-secondary">

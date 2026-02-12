@@ -27,7 +27,7 @@ export const HomePage = () => {
         <div>
             {/* Hero */}
             <section className="bg-bg-secondary border-b border-border-primary transition-colors duration-200">
-                <div className="container mx-auto px-4 py-20 text-center max-w-3xl">
+                <div className="max-w-3xl mx-auto px-6 py-20 text-center">
                     <h1 className="text-5xl md:text-6xl font-black text-text-primary mb-4 tracking-tight animate-slide-down">
                         BlogHub
                     </h1>
@@ -42,7 +42,7 @@ export const HomePage = () => {
             </section>
 
             {/* Popular Blogs */}
-            <section className="container mx-auto px-4 py-14">
+            <section className="max-w-6xl mx-auto px-6 py-14">
                 <div className="flex items-center justify-between mb-8">
                     <h2 className="text-2xl font-bold text-text-primary">Popular Blogs</h2>
                     <Link to="/blogs" className="text-sm text-text-secondary hover:text-text-primary transition-colors flex items-center gap-1">
@@ -57,7 +57,7 @@ export const HomePage = () => {
                         <p className="text-text-tertiary text-lg">No blogs yet. <Link to="/submit" className="text-text-primary underline">Submit the first one</Link>!</p>
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {blogs.map((blog) => (
                             <Link to={`/blogs/${blog.slug}`} key={blog.id}>
                                 <Card hover className="h-full">

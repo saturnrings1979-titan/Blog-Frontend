@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { adminApi } from '../../api/blogApi';
-import { Card, Badge, Spinner, Button, TextArea, Input } from '../../components/ui';
+import { Card, Badge, Spinner, Button, TextArea, Input, Pagination } from '../../components/ui';
 import { CheckCircle, XCircle, Edit3, Eye, X } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
@@ -10,6 +10,7 @@ export const BlogModerationPage = () => {
     const [loading, setLoading] = useState(true);
     const [statusFilter, setStatusFilter] = useState('');
     const [pagination, setPagination] = useState({ page: 0, totalPages: 0, totalElements: 0 });
+    const [pageSize, setPageSize] = useState(10);
     const [viewBlog, setViewBlog] = useState(null);
     const [rejectModal, setRejectModal] = useState(null);
     const [editModal, setEditModal] = useState(null);
@@ -20,7 +21,8 @@ export const BlogModerationPage = () => {
     const fetchBlogs = async (params = {}) => {
         setLoading(true);
         try {
-            const r = await adminApi.getAdminBlogs({ status: params.status !== undefined ? params.status : statusFilter, page: params.page || 0, size: 10 });
+            const currentSize = params.size !== undefined ? params.size : pageSize;
+            const r = await adminApi.getAdminBlogs({ status: params.status !== undefined ? params.status : statusFilter, page: params.page || 0, size: currentSize });
             setBlogs(r.data.content);
             setPagination({ page: r.data.page, totalPages: r.data.totalPages, totalElements: r.data.totalElements });
         } catch (err) { toast.error('Failed to load blogs'); }
@@ -50,9 +52,9 @@ export const BlogModerationPage = () => {
         setActionLoading(true);
         try {
             await adminApi.editBlog(editModal.id, {
-                title: editForm.title, excerpt: editForm.excerpt, content: editForm.content,
+                title: editForm.title, excerpt: editForm.excerpt, contentHtml: editForm.contentHtml,
                 tags: typeof editForm.tags === 'string' ? editForm.tags.split(',').map(t => t.trim()) : editForm.tags,
-                featuredImageUrl: editForm.featuredImageUrl, authorName: editForm.authorName, authorEmail: editForm.authorEmail,
+                featuredImageUrl: editForm.featuredImageUrl,
             });
             toast.success('Updated!'); setEditModal(null); fetchBlogs();
         } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
@@ -60,7 +62,7 @@ export const BlogModerationPage = () => {
     };
 
     const openEdit = (blog) => {
-        setEditForm({ title: blog.title, excerpt: blog.excerpt, content: blog.content, tags: blog.tags?.join(', ') || '', featuredImageUrl: blog.featuredImageUrl || '', authorName: blog.authorName, authorEmail: blog.authorEmail });
+        setEditForm({ title: blog.title, excerpt: blog.excerpt, contentHtml: blog.contentHtml || blog.content || '', tags: blog.tags?.join(', ') || '', featuredImageUrl: blog.featuredImageUrl || '' });
         setEditModal(blog);
     };
 
@@ -70,7 +72,7 @@ export const BlogModerationPage = () => {
     };
 
     return (
-        <div className="container mx-auto px-4 py-10">
+        <div className="max-w-6xl mx-auto px-6 py-10">
             <h1 className="text-3xl font-bold text-text-primary mb-8">Blog Moderation</h1>
 
             <div className="flex flex-wrap gap-2 mb-6">
@@ -85,7 +87,7 @@ export const BlogModerationPage = () => {
             {loading ? <Spinner size="lg" /> : blogs.length === 0 ? (
                 <Card><p className="text-center text-text-tertiary py-8">No blogs found</p></Card>
             ) : (
-                <div className="space-y-3">
+                <div className="space-y-4">
                     {blogs.map((blog) => (
                         <Card key={blog.id}>
                             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -122,14 +124,13 @@ export const BlogModerationPage = () => {
                         </Card>
                     ))}
 
-                    {pagination.totalPages > 1 && (
-                        <div className="flex justify-center mt-6 gap-1.5">
-                            {Array.from({ length: pagination.totalPages }, (_, i) => (
-                                <button key={i} onClick={() => fetchBlogs({ page: i })}
-                                    className={`w-9 h-9 rounded-lg text-sm ${i === pagination.page ? 'bg-text-primary text-bg-primary' : 'border border-border-primary hover:bg-bg-hover text-text-secondary'}`}>{i + 1}</button>
-                            ))}
-                        </div>
-                    )}
+                    <Pagination
+                        page={pagination.page}
+                        totalPages={pagination.totalPages}
+                        onPageChange={(p) => fetchBlogs({ page: p })}
+                        pageSize={pageSize}
+                        onPageSizeChange={(newSize) => { setPageSize(newSize); fetchBlogs({ page: 0, size: newSize }); }}
+                    />
                 </div>
             )}
 
@@ -146,7 +147,7 @@ export const BlogModerationPage = () => {
                             <p><strong>Author:</strong> {viewBlog.authorName} ({viewBlog.authorEmail})</p>
                             <p><strong>Excerpt:</strong> {viewBlog.excerpt}</p>
                             <p><strong>Tags:</strong> {viewBlog.tags?.join(', ')}</p>
-                            <div><strong>Content:</strong><p className="mt-2 whitespace-pre-wrap text-text-primary border-t border-border-secondary pt-2">{viewBlog.content}</p></div>
+                            <div><strong>Content:</strong><div className="mt-2 blog-content border-t border-border-secondary pt-2" dangerouslySetInnerHTML={{ __html: viewBlog.contentHtml || viewBlog.content || '' }} /></div>
                         </div>
                         {viewBlog.status === 'PENDING' && (
                             <div className="flex gap-2 mt-6">
@@ -180,7 +181,7 @@ export const BlogModerationPage = () => {
                         <div className="space-y-3">
                             <Input label="Title" value={editForm.title} onChange={(e) => setEditForm({ ...editForm, title: e.target.value })} />
                             <TextArea label="Excerpt" value={editForm.excerpt} onChange={(e) => setEditForm({ ...editForm, excerpt: e.target.value })} rows={2} />
-                            <TextArea label="Content" value={editForm.content} onChange={(e) => setEditForm({ ...editForm, content: e.target.value })} rows={8} />
+                            <TextArea label="Content HTML" value={editForm.contentHtml} onChange={(e) => setEditForm({ ...editForm, contentHtml: e.target.value })} rows={8} />
                             <Input label="Tags (comma separated)" value={editForm.tags} onChange={(e) => setEditForm({ ...editForm, tags: e.target.value })} />
                             <Input label="Featured Image URL" value={editForm.featuredImageUrl} onChange={(e) => setEditForm({ ...editForm, featuredImageUrl: e.target.value })} />
                         </div>

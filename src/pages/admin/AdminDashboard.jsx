@@ -38,7 +38,7 @@ export const AdminDashboard = () => {
     ];
 
     return (
-        <div className="container mx-auto px-4 py-10">
+        <div className="max-w-6xl mx-auto px-6 py-10">
             <h1 className="text-3xl font-bold text-text-primary mb-8">Admin Dashboard</h1>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">

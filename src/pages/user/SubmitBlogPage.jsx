@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { blogApi } from '../../api/blogApi';
 import { Card, Input, TextArea, Button } from '../../components/ui';
+import { ContentEditor } from '../../components/editor/ContentEditor';
 import { PenTool, Mail, CheckCircle, ArrowRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -12,18 +13,16 @@ export const SubmitBlogPage = () => {
         title: '', excerpt: '', content: '', tags: '', featuredImageUrl: '',
     });
     const [otp, setOtp] = useState('');
-    const [submissionId, setSubmissionId] = useState('');
 
     const handleStep1 = async (e) => {
         e.preventDefault(); setLoading(true);
         try {
-            const r = await blogApi.startSubmission({
+            await blogApi.startSubmission({
                 authorName: formData.authorName, authorEmail: formData.authorEmail, authorMobile: formData.authorMobile,
                 title: formData.title, excerpt: formData.excerpt, contentHtml: formData.content,
                 tags: formData.tags.split(',').map(t => t.trim()).filter(Boolean),
                 featuredImageUrl: formData.featuredImageUrl || null,
             });
-            setSubmissionId(r.data.submissionId || r.data.id);
             toast.success('OTP sent to your email!'); setStep(2);
         } catch (err) { toast.error(err.response?.data?.message || 'Submission failed'); }
         finally { setLoading(false); }
@@ -31,14 +30,20 @@ export const SubmitBlogPage = () => {
 
     const handleStep2 = async (e) => {
         e.preventDefault(); setLoading(true);
-        try { await blogApi.verifySubmission({ submissionId, otp }); toast.success('Email verified!'); setStep(3); }
+        try {
+            await blogApi.verifySubmission({ email: formData.authorEmail, otp });
+            toast.success('Email verified!'); setStep(3);
+        }
         catch (err) { toast.error(err.response?.data?.message || 'Invalid OTP'); }
         finally { setLoading(false); }
     };
 
     const handleStep3 = async () => {
         setLoading(true);
-        try { await blogApi.finishSubmission({ submissionId }); toast.success('Blog submitted!'); setStep(4); }
+        try {
+            await blogApi.finishSubmission({ email: formData.authorEmail });
+            toast.success('Blog submitted!'); setStep(4);
+        }
         catch (err) { toast.error(err.response?.data?.message || 'Failed to finalize'); }
         finally { setLoading(false); }
     };
@@ -46,7 +51,7 @@ export const SubmitBlogPage = () => {
     const update = (f) => (e) => setFormData({ ...formData, [f]: e.target.value });
 
     return (
-        <div className="container mx-auto px-4 py-10 max-w-2xl">
+        <div className="max-w-4xl mx-auto px-6 py-10">
             <h1 className="text-3xl font-bold text-text-primary mb-2">Submit Your Blog</h1>
             <p className="text-text-secondary mb-8">Share your knowledge. 3 simple steps.</p>
 
@@ -75,7 +80,15 @@ export const SubmitBlogPage = () => {
                         <Input label="Mobile *" placeholder="+919876543210" value={formData.authorMobile} onChange={update('authorMobile')} required />
                         <Input label="Blog Title *" placeholder="An amazing title..." value={formData.title} onChange={update('title')} required />
                         <TextArea label="Excerpt *" placeholder="Brief summary (2-3 sentences)" rows={2} value={formData.excerpt} onChange={update('excerpt')} required />
-                        <TextArea label="Content *" placeholder="Write your full blog content here..." rows={10} value={formData.content} onChange={update('content')} required />
+
+                        <div className="space-y-1.5">
+                            <label className="block text-sm font-medium text-text-secondary">Content *</label>
+                            <ContentEditor
+                                initialContent={formData.content}
+                                onChange={(html) => setFormData(prev => ({ ...prev, content: html }))}
+                            />
+                        </div>
+
                         <Input label="Tags (comma separated)" placeholder="spring-boot, java, tutorial" value={formData.tags} onChange={update('tags')} />
                         <Input label="Featured Image URL (optional)" placeholder="https://images.unsplash.com/..." value={formData.featuredImageUrl} onChange={update('featuredImageUrl')} />
                         <Button type="submit" disabled={loading} className="w-full">

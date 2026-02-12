@@ -32,7 +32,7 @@ export const SubscribePage = () => {
     };
 
     return (
-        <div className="container mx-auto px-4 py-10 max-w-md">
+        <div className="max-w-md mx-auto px-6 py-10">
             <div className="text-center mb-8">
                 <div className="inline-flex p-3 rounded-xl bg-bg-tertiary mb-3">
                     <Mail className="w-8 h-8 text-text-secondary" />
