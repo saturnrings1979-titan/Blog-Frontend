@@ -55,11 +55,61 @@ export const Badge = ({ children, variant = 'info', className = '' }) => {
     return <span className={`badge ${variants[variant]} ${className}`}>{children}</span>;
 };
 
-export const Spinner = ({ size = 'md' }) => {
-    const sizes = { sm: 'w-4 h-4 border-2', md: 'w-8 h-8 border-2', lg: 'w-10 h-10 border-3' };
+export const Spinner = ({ size = 'md', label }) => {
+    const sizeConfig = {
+        sm: { ring: 24, dot: 4, orbit: 3, stroke: 2.5 },
+        md: { ring: 40, dot: 6, orbit: 4, stroke: 3 },
+        lg: { ring: 56, dot: 8, orbit: 5, stroke: 3.5 },
+    };
+    const cfg = sizeConfig[size] || sizeConfig.md;
+    const viewBox = cfg.ring + cfg.orbit * 2 + 4;
+    const center = viewBox / 2;
+    const radius = cfg.ring / 2;
+
     return (
-        <div className="flex justify-center items-center py-4">
-            <div className={`${sizes[size]} border-border-primary border-t-text-primary rounded-full animate-spin`}></div>
+        <div className="flex flex-col items-center justify-center gap-3 py-8">
+            <div className="relative" style={{ width: viewBox, height: viewBox }}>
+                <svg width={viewBox} height={viewBox} viewBox={`0 0 ${viewBox} ${viewBox}`} className="spinner-svg">
+                    {/* Track ring */}
+                    <circle cx={center} cy={center} r={radius}
+                        fill="none" stroke="var(--color-border-primary, #e5e7eb)" strokeWidth={cfg.stroke} opacity="0.4" />
+                    {/* Gradient spinning arc */}
+                    <defs>
+                        <linearGradient id="spinner-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stopColor="#667eea" />
+                            <stop offset="50%" stopColor="#764ba2" />
+                            <stop offset="100%" stopColor="#f093fb" />
+                        </linearGradient>
+                    </defs>
+                    <circle cx={center} cy={center} r={radius}
+                        fill="none" stroke="url(#spinner-grad)" strokeWidth={cfg.stroke}
+                        strokeLinecap="round"
+                        strokeDasharray={`${radius * Math.PI * 0.75} ${radius * Math.PI * 1.25}`}
+                        className="spinner-arc" />
+                </svg>
+                {/* Orbiting dots */}
+                <div className="spinner-orbit" style={{ width: viewBox, height: viewBox, position: 'absolute', top: 0, left: 0 }}>
+                    <div className="spinner-dot" style={{
+                        width: cfg.dot, height: cfg.dot,
+                        background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                        borderRadius: '50%',
+                        position: 'absolute',
+                        top: (center - radius - cfg.dot / 2),
+                        left: center - cfg.dot / 2,
+                        boxShadow: '0 0 8px rgba(102,126,234,0.6)',
+                    }} />
+                </div>
+                {/* Pulsing center dot */}
+                <div className="spinner-pulse" style={{
+                    width: cfg.dot * 1.5, height: cfg.dot * 1.5,
+                    background: 'linear-gradient(135deg, #764ba2, #f093fb)',
+                    borderRadius: '50%',
+                    position: 'absolute',
+                    top: center - cfg.dot * 0.75,
+                    left: center - cfg.dot * 0.75,
+                }} />
+            </div>
+            {label && <span className="text-sm text-text-tertiary animate-pulse font-medium tracking-wide">{label}</span>}
         </div>
     );
 };
@@ -109,8 +159,8 @@ export const Pagination = ({ page, totalPages, onPageChange, pageSize, onPageSiz
                                         key={i}
                                         onClick={() => onPageChange(i)}
                                         className={`w-9 h-9 rounded-lg text-sm font-medium transition-all ${i === page
-                                                ? 'bg-text-primary text-bg-primary shadow-sm'
-                                                : 'border border-border-primary text-text-secondary hover:bg-bg-hover hover:text-text-primary'
+                                            ? 'bg-text-primary text-bg-primary shadow-sm'
+                                            : 'border border-border-primary text-text-secondary hover:bg-bg-hover hover:text-text-primary'
                                             }`}
                                     >
                                         {i + 1}
