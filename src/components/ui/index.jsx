@@ -55,6 +55,50 @@ export const Badge = ({ children, variant = 'info', className = '' }) => {
     return <span className={`badge ${variants[variant]} ${className}`}>{children}</span>;
 };
 
+const TAG_COLORS = [
+    { bg: 'rgba(99,102,241,0.08)', border: 'rgba(99,102,241,0.25)', text: '#6366f1' },  // indigo
+    { bg: 'rgba(168,85,247,0.08)', border: 'rgba(168,85,247,0.25)', text: '#a855f7' },  // purple
+    { bg: 'rgba(236,72,153,0.08)', border: 'rgba(236,72,153,0.25)', text: '#ec4899' },  // pink
+    { bg: 'rgba(239,68,68,0.08)', border: 'rgba(239,68,68,0.25)', text: '#ef4444' },  // red
+    { bg: 'rgba(245,158,11,0.08)', border: 'rgba(245,158,11,0.25)', text: '#d97706' },  // amber
+    { bg: 'rgba(16,185,129,0.08)', border: 'rgba(16,185,129,0.25)', text: '#10b981' },  // emerald
+    { bg: 'rgba(20,184,166,0.08)', border: 'rgba(20,184,166,0.25)', text: '#14b8a6' },  // teal
+    { bg: 'rgba(6,182,212,0.08)', border: 'rgba(6,182,212,0.25)', text: '#06b6d4' },  // cyan
+    { bg: 'rgba(59,130,246,0.08)', border: 'rgba(59,130,246,0.25)', text: '#3b82f6' },  // blue
+    { bg: 'rgba(244,114,182,0.08)', border: 'rgba(244,114,182,0.25)', text: '#f472b6' },  // rose
+];
+
+const hashTag = (str) => {
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+        hash = str.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    return Math.abs(hash) % TAG_COLORS.length;
+};
+
+export const TagBadge = ({ tag }) => {
+    const color = TAG_COLORS[hashTag(tag)];
+    return (
+        <span
+            style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                padding: '2px 10px',
+                borderRadius: '9999px',
+                fontSize: '0.7rem',
+                fontWeight: 600,
+                letterSpacing: '0.02em',
+                border: `1px solid ${color.border}`,
+                backgroundColor: color.bg,
+                color: color.text,
+                transition: 'all 0.2s ease',
+            }}
+        >
+            {tag}
+        </span>
+    );
+};
+
 export const Spinner = ({ size = 'md', label }) => {
     const sizeConfig = {
         sm: { ring: 24, dot: 4, orbit: 3, stroke: 2.5 },

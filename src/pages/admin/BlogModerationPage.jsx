@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { adminApi } from '../../api/blogApi';
-import { Card, Badge, Spinner, Button, TextArea, Input, Pagination } from '../../components/ui';
+import { Card, Badge, Spinner, Button, TextArea, Input, Pagination, TagBadge } from '../../components/ui';
 import { ContentEditor } from '../../components/editor/ContentEditor';
 import { CheckCircle, XCircle, Edit3, Eye, X, ArrowLeft, Save, AlertTriangle } from 'lucide-react';
 import { format } from 'date-fns';
@@ -210,7 +210,7 @@ export const BlogModerationPage = () => {
                             {/* Tags */}
                             {viewBlog.tags?.length > 0 && (
                                 <div className="flex flex-wrap gap-1.5 mb-8">
-                                    {viewBlog.tags.map(tag => <Badge key={tag}>{tag}</Badge>)}
+                                    {viewBlog.tags.map(tag => <TagBadge key={tag} tag={tag} />)}
                                 </div>
                             )}
 

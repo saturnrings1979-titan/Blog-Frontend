@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { blogApi } from '../../api/blogApi';
-import { Card, Badge, Spinner, Button, TextArea, Input } from '../../components/ui';
+import { Card, Badge, Spinner, Button, TextArea, Input, TagBadge } from '../../components/ui';
 import { Heart, ThumbsDown, MessageCircle, Eye, Clock, ArrowLeft, Send, User } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
@@ -92,7 +92,7 @@ export const BlogDetailPage = () => {
                 </div>
 
                 <div className="flex flex-wrap gap-1.5 mb-8">
-                    {blog.tags?.map((tag) => <Badge key={tag}>{tag}</Badge>)}
+                    {blog.tags?.map((tag) => <TagBadge key={tag} tag={tag} />)}
                 </div>
 
                 <div className="blog-content mb-10 border-t border-border-secondary pt-8"

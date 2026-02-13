@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { blogApi } from '../../api/blogApi';
-import { Card, Badge, Spinner } from '../../components/ui';
+import { Card, Badge, Spinner, TagBadge } from '../../components/ui';
 import { Clock, Heart, MessageCircle, Eye, ArrowRight } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -29,14 +29,14 @@ export const HomePage = () => {
             <section className="bg-bg-secondary border-b border-border-primary transition-colors duration-200">
                 <div className="max-w-3xl mx-auto px-6 py-20 text-center">
                     <h1 className="text-5xl md:text-6xl font-black text-text-primary mb-4 tracking-tight animate-slide-down">
-                        BlogHub
+                        BlogPost
                     </h1>
                     <p className="text-lg md:text-xl text-text-secondary mb-8 animate-slide-up">
-                        Discover, share, and submit amazing tech content.
+                        Discover, share, and write amazing tech content.
                     </p>
                     <div className="flex flex-wrap gap-3 justify-center animate-fade-in">
                         <Link to="/blogs"><button className="btn-primary">Explore Blogs <ArrowRight className="inline w-4 h-4 ml-1.5" /></button></Link>
-                        <Link to="/submit"><button className="btn-secondary">Submit Your Blog</button></Link>
+                        <Link to="/submit"><button className="btn-secondary">Write Your Blog</button></Link>
                     </div>
                 </div>
             </section>
@@ -68,7 +68,7 @@ export const HomePage = () => {
                                         <h3 className="text-lg font-semibold text-text-primary line-clamp-2">{blog.title}</h3>
                                         <p className="text-text-secondary text-sm line-clamp-2">{blog.excerpt}</p>
                                         <div className="flex flex-wrap gap-1.5">
-                                            {blog.tags?.slice(0, 3).map((tag) => <Badge key={tag}>{tag}</Badge>)}
+                                            {blog.tags?.slice(0, 3).map((tag) => <TagBadge key={tag} tag={tag} />)}
                                         </div>
                                         <div className="flex items-center justify-between text-xs text-text-tertiary pt-3 border-t border-border-secondary">
                                             <div className="flex items-center space-x-3">

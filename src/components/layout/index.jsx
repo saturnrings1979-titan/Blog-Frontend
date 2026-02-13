@@ -31,7 +31,7 @@ export const Header = () => {
                     <div className="w-8 h-8 rounded-lg bg-text-primary flex items-center justify-center">
                         <BookOpen className="w-4.5 h-4.5 text-bg-primary" />
                     </div>
-                    <span className="text-xl font-bold text-text-primary tracking-tight">BlogHub</span>
+                    <span className="text-xl font-bold text-text-primary tracking-tight">BlogPost</span>
                 </Link>
 
                 <div className="flex items-center gap-4">
@@ -39,7 +39,7 @@ export const Header = () => {
                         <nav className="flex items-center space-x-1">
                             <NavLink to="/" icon={Home} label="Home" hiddenOnMobile />
                             <NavLink to="/blogs" icon={BookOpen} label="Blogs" hiddenOnMobile />
-                            <NavLink to="/submit" icon={PenTool} label="Submit" hiddenOnMobile />
+                            <NavLink to="/submit" icon={PenTool} label="Write" hiddenOnMobile />
                             <NavLink to="/subscribe" icon={Mail} label="Subscribe" hiddenOnMobile />
                             <div className="w-px h-6 bg-border-primary mx-1" />
                             <Link to="/admin/login" className="flex items-center space-x-2 px-4 py-2 rounded-full hover:bg-neutral-300 dark:hover:bg-white/10 transition-all text-text-tertiary hover:text-text-primary">
@@ -82,7 +82,7 @@ export const Footer = () => {
         <footer className="border-t border-border-primary mt-16 transition-colors duration-200">
             <div className="max-w-6xl mx-auto px-6 py-6">
                 <div className="text-center text-text-tertiary">
-                    <p className="text-sm">© 2026 BlogHub. Built with Spring Boot & React.</p>
+                    <p className="text-sm">© 2026 BlogPost. Built with Spring Boot & React.</p>
                 </div>
             </div>
         </footer>

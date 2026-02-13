@@ -5,7 +5,7 @@ import { ContentEditor } from '../../components/editor/ContentEditor';
 import { PenTool, Mail, CheckCircle, ArrowRight, Save, Trash2, RotateCcw } from 'lucide-react';
 import toast from 'react-hot-toast';
 
-const DRAFT_KEY = 'bloghub_draft';
+const DRAFT_KEY = 'blogpost_draft';
 
 const emptyForm = {
     authorName: '', authorEmail: '', authorMobile: '',

@@ -1,4 +1,4 @@
-# BlogHub Frontend
+# BlogPost Frontend
 
 Modern React frontend for the Blog Platform with beautiful gradients and glassmorphism design.
 
